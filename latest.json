@@ -1,0 +1,11 @@
+{
+ "version": "1.8.3",
+ "date": "22 decembrie 2026",
+ "notes": [
+  "Actualizările vin acum de pe GitHub (exelisromania/exelis-movies-updates), gratuit și fără limite",
+  "„Actualizează” verifică acum aplicația: îți spune dacă ești la zi sau ce e nou în versiunea următoare, și o instalează dintr-un click, fără installer",
+  "Aplicația verifică singură, din când în când, dacă a apărut o versiune nouă și pune un punct roșu pe „Actualizează”",
+  "Cinemagia se sincronizează singură în fundal (la pornire și la fiecare 15 minute); vezi jos în bară când citește lista",
+  "Biblioteca se reîmprospătează din Setări › Bibliotecă, iar folderul se urmărește singur ca până acum"
+ ]
+}
