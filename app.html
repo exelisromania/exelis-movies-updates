@@ -350,7 +350,7 @@ input[type=range]{width:100%;accent-color:var(--vi)}
 <header class="top">
   <div class="brand">
     <span class="bico" aria-hidden="true"><svg viewBox="10 10 244 140" aria-hidden="true"><g fill="none" stroke="#F5F1FF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><polyline points="110,20 20,20 20,140 110,140"/><line x1="20" y1="80" x2="72" y2="80"/></g><rect x="88" y="70" width="18" height="20" rx="3" fill="#B57BFF"/><g fill="none" stroke="#B57BFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><line x1="146" y1="140" x2="178" y2="20"/><polyline points="202,40 244,80 202,120"/></g></svg><i>MOVIES</i></span>
-    <div>Movies<b class="mgr">Manager</b><small>by exelis code · v<span id="verL">1.8.8</span></small></div>
+    <div>Movies<b class="mgr">Manager</b><small>by exelis code · v<span id="verL">1.8.9</span></small></div>
   </div>
   <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Caută titlu, actor, regizor, gen…" autocomplete="off" aria-label="Caută filme"><kbd>/</kbd></label>
   <button class="btn upd hide-s" id="bUpd" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg><span>Actualizează</span></button>
@@ -630,20 +630,14 @@ function guessStars(path) {
   return [...new Set(out)].slice(0, 6);
 }
 function starsOf(r) { return r.starsSet ? (r.stars || []) : (r._stars ||= guessStars(r.path)); }
+function xxxDirsOk() {
+  const roots = libDirs().map(d => d.toLowerCase());
+  // un folder XXX nu poate fi chiar folderul bibliotecii (sau un disc întreg) – altfel ar lua și filmele normale
+  return (S.cfg.xxxDirs || []).map(d => d.toLowerCase().replace(/[\\/]+$/, '')).filter(d => d.length > 3 && !roots.some(r => r === d || r.startsWith(d + '\\')));
+}
 function xxxByFolder() {
-  const xd = (S.cfg.xxxDirs || []).map(d => d.toLowerCase().replace(/[\\/]+$/, ''));
-  const live = S.recs.filter(r => r.present && r.path);
-  for (const r of live) if (!r.adultSet && xd.some(d => r.path.toLowerCase().startsWith(d + '\\'))) r.adult = true;
-  // un folder în care majoritatea filmelor sunt XXX: îl socotesc tot XXX
-  const groups = {};
-  for (const r of live) {
-    const root = rootOf(r.path), rel = r.path.slice(root.length + 1), top = rel.includes('\\') ? root + '\\' + rel.split('\\')[0] : null;
-    for (const k of [dirOf(r.path), top]) if (k && k.toLowerCase() !== root.toLowerCase()) (groups[k.toLowerCase()] ||= []).push(r);
-  }
-  for (const list of Object.values(groups)) {
-    const a = list.filter(r => r.adult).length;
-    if (list.length >= 3 && a >= 2 && a / list.length >= 0.5) list.forEach(r => { if (!r.adultSet) r.adult = true; });
-  }
+  const xd = xxxDirsOk();
+  for (const r of S.recs) if (r.present && r.path && !r.adultSet && xd.some(d => r.path.toLowerCase().startsWith(d + '\\'))) r.adult = true;
 }
 function xparts(r) {
   if (!r.path) return [];
@@ -743,7 +737,7 @@ async function scan() {
       if (r) { r.path = f.p; r.parsed = parsed; r.probe = null; r.imported = false; }
       else { r = newRec(f.p, parsed); S.recs.push(r); }
     }
-    if (!r.adultSet && isAdultName(f.p.slice(rootOf(f.p).length))) r.adult = true;
+    if (!r.adultSet) r.adult = !!(isAdultName(f.p.slice(rootOf(f.p).length)) || r.aiAdult);
     r.present = true; r.size = f.size; r.inOwnDir = dirOf(f.p).toLowerCase() !== rootOf(f.p).toLowerCase() && byDir[dirOf(f.p)].length === 1;
     const vd = dirOf(f.p).toLowerCase(), sib = byDir[dirOf(f.p)].length;
     r.subs = acc.s.filter(s => {
@@ -908,7 +902,7 @@ function nsfwLoad() {
   })().catch(() => null);
 }
 async function nsfwScan() {
-  const todo = S.recs.filter(r => r.present && !r.adult && !r.adultSet && !r.nsfwChecked && !(r.meta?.imdb && (r.meta?.votes || 0) > 500));
+  const todo = S.recs.filter(r => r.present && !r.adult && !r.adultSet && !r.nsfwChecked && !(r.meta?.imdb && (r.meta?.votes || 0) > 500) && !/\bS\d{1,2}\s?E\d{1,3}\b/i.test(baseOf(r.path || '').replace(/[._]/g, ' ')));
   if (!todo.length || !S.ff) return;
   const m = await nsfwLoad(); if (!m) return;
   let moved = 0, n = 0;
@@ -923,11 +917,11 @@ async function nsfwScan() {
       if (!img.naturalWidth) continue;
       const p = await m.classify(img).catch(() => null); if (!p) continue;
       seen++; const v = k => p.find(x => x.className === k)?.probability || 0;
-      if (v('Porn') + v('Hentai') > 0.6 || (v('Porn') > 0.35 && v('Porn') + v('Sexy') > 0.75)) hits++;
+      if (v('Porn') + v('Hentai') > 0.7) hits++;
       await new Promise(res => setTimeout(res, 40));
     }
     r.nsfwChecked = true;
-    if (seen && (hits >= 2 || hits / seen >= 0.34)) { r.adult = true; r.aiAdult = true; moved++; }
+    if (seen >= 4 && hits >= 3 && hits / seen >= 0.4) { r.adult = true; r.aiAdult = true; moved++; }
   }
   xxxByFolder(); save(); setStatus(''); render();
   if (moved) toast(`Am mutat ${moved} ${moved === 1 ? 'film' : 'filme'} în secțiunea XXX după ce m-am uitat la imagini.`);
@@ -2025,7 +2019,7 @@ async function drawSet(o, close) {
   on('#stExp', () => exportLib());
   on('#stImp', () => { close(); importLib(); });
   on('#stNs', async () => { close(); S.recs.forEach(r => { if (!r.adultSet) r.nsfwChecked = false; }); S.stop = false; toast('Analizez imaginile în fundal. Vezi progresul jos.'); await nsfwScan(); });
-  on('#stXxD', async () => { const f = await pickFolder('Alege folderul cu filme XXX', S.cfg.folder); if (!f) return; const d = f.replace(/[\\/]+$/, ''); S.cfg.xxxDirs = [...new Set([...(S.cfg.xxxDirs || []), d])]; const before = S.recs.filter(r => r.adult).length; xxxByFolder(); save(); render(); toast(`Folder XXX adăugat · ${S.recs.filter(r => r.adult).length - before} filme mutate în XXX.`); drawSet(); });
+  on('#stXxD', async () => { const f = await pickFolder('Alege folderul cu filme XXX', S.cfg.folder); if (!f) return; const d = f.replace(/[\\/]+$/, ''); if (libDirs().some(x => x.toLowerCase() === d.toLowerCase() || x.toLowerCase().startsWith(d.toLowerCase() + '\\'))) { toast('Nu poți pune ca XXX chiar folderul cu filme sau un disc întreg. Alege subfolderul cu filme XXX.', 1); return; } S.cfg.xxxDirs = [...new Set([...(S.cfg.xxxDirs || []), d])]; const before = S.recs.filter(r => r.adult).length; xxxByFolder(); save(); render(); toast(`Folder XXX adăugat · ${S.recs.filter(r => r.adult).length - before} filme mutate în XXX.`); drawSet(); });
   p.querySelectorAll('[data-xxr]').forEach(b => b.onclick = () => { S.cfg.xxxDirs.splice(+b.dataset.xxr, 1); save(); drawSet(); toast('Folderul nu mai e XXX. Filmele mutate rămân la XXX până le scoți din pagina lor.'); });
   on('#stWipe', async () => {
     if (!(await ask('Golești aplicația?', `Scot din aplicație <b>toate filmele</b> (${S.recs.length}), folderele alese, ce ai văzut, notele și importul din Cinemagia.<br><br>Filmele de pe disc rămân neatinse. Cheia OpenSubtitles, contul Cinemagia și PIN-ul rămân.<br><br>Fac o copie a bibliotecii în folderul ExelisMovies, ca să o poți recupera.`, 'Golește tot', true))) return;
@@ -2405,8 +2399,9 @@ function wizard(start = 0) {
 }
 
 /* ================= changelog ================= */
-const VERSION = '1.8.8';
+const VERSION = '1.8.9';
 const CHANGES = [
+  ['1.8.9', '23 decembrie 2026', ['Reparat: filmele normale mutate greșit la XXX din cauza regulii pe foldere s-au întors în bibliotecă', 'Am scos regula „majoritatea din folder e XXX”; la XXX ajung doar filmele recunoscute după nume sau imagini, cele din Folderele XXX alese de tine și cele mutate de tine', 'Folderul principal cu filme sau un disc întreg nu mai pot fi puse ca Folder XXX']],
   ['1.8.8', '23 decembrie 2026', ['Secțiunea XXX e ca un Explorer: vezi folderele tale ca niște carduri, intri în ele și vezi filmele, fără adrese de disc; sus ai drumul (XXX › folder › subfolder) ca să te întorci']],
   ['1.8.7', '23 decembrie 2026', ['Salvează biblioteca într-un fișier .exelis (Setări › Bibliotecă), ca pe un playlist: filmele, folderele, ce ai văzut, notele, actorii, secțiunea XXX', 'Încarcă biblioteca după o reinstalare sau pe alt calculator, fără Cinemagia; o poți încărca direct din primul ecran după instalare']],
   ['1.8.6', '23 decembrie 2026', ['Secțiunea XXX se vede pe foldere, exact cum le ai pe disc: fiecare folder are titlul lui și numărul de filme, iar sus alegi un folder anume', 'Comutator „Pe foldere / Pe actori” în XXX', 'Sortarea „Adăugate recent” merge și în XXX, în fiecare folder']],
