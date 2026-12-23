@@ -335,6 +335,7 @@ input[type=range]{width:100%;accent-color:var(--vi)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #upd .ub{position:relative}#upd .ux{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(245,241,255,.18);background:rgba(245,241,255,.06);color:#F5F1FF;font:400 22px/1 sans-serif;cursor:pointer;display:grid;place-items:center;transition:.15s}#upd .ux:hover{background:#ff4d6d;border-color:#ff4d6d}
 #upd .unew{text-align:left;margin:14px 0 4px;padding:14px 16px;border-radius:14px;background:rgba(181,123,255,.08);border:1px solid rgba(181,123,255,.22)}#upd .unew b{font-size:14px;color:#B57BFF}#upd .unotes{margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.55;color:#E6DEFF;max-height:240px;overflow:auto}#bUpd.hasnew::after{content:'';position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:#ff4d6d;box-shadow:0 0 0 2px #0B0814}#bUpd{position:relative}
+.xsw{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);margin-right:8px}.xsw button{border:0!important;background:none}.xsw button.on{background:var(--vi)!important;color:#fff}#fGenre button svg,.mh svg{width:14px;height:14px;margin-right:6px;vertical-align:-2px}
 #hp .hb.del:hover{background:#ff4d6d;border-color:#ff4d6d;color:#fff}
 </style>
 </head>
@@ -343,7 +344,7 @@ input[type=range]{width:100%;accent-color:var(--vi)}
 <header class="top">
   <div class="brand">
     <span class="bico" aria-hidden="true"><svg viewBox="10 10 244 140" aria-hidden="true"><g fill="none" stroke="#F5F1FF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><polyline points="110,20 20,20 20,140 110,140"/><line x1="20" y1="80" x2="72" y2="80"/></g><rect x="88" y="70" width="18" height="20" rx="3" fill="#B57BFF"/><g fill="none" stroke="#B57BFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><line x1="146" y1="140" x2="178" y2="20"/><polyline points="202,40 244,80 202,120"/></g></svg><i>MOVIES</i></span>
-    <div>Movies<b class="mgr">Manager</b><small>by exelis code · v<span id="verL">1.8.5</span></small></div>
+    <div>Movies<b class="mgr">Manager</b><small>by exelis code · v<span id="verL">1.8.6</span></small></div>
   </div>
   <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Caută titlu, actor, regizor, gen…" autocomplete="off" aria-label="Caută filme"><kbd>/</kbd></label>
   <button class="btn upd hide-s" id="bUpd" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg><span>Actualizează</span></button>
@@ -599,6 +600,13 @@ function xxxByFolder() {
     const a = list.filter(r => r.adult).length;
     if (list.length >= 3 && a >= 2 && a / list.length >= 0.5) list.forEach(r => { if (!r.adultSet) r.adult = true; });
   }
+}
+function xfolder(r) {
+  if (!r.path) return '—';
+  const root = rootOf(r.path), d = dirOf(r.path);
+  const rel = d.length > root.length ? d.slice(root.length + 1) : '';
+  const pre = (S.cfg.extra || []).length ? baseOf(root) + (rel ? ' › ' : '') : '';
+  return (pre + rel.replace(/\\/g, ' › ')) || 'Direct în folderul principal';
 }
 function libDirs() { return [S.cfg.folder, ...(S.cfg.extra || [])].filter(Boolean).map(d => d.replace(/[\\/]+$/, '')); }
 function rootOf(p) { const l = (p || '').toLowerCase(); return libDirs().filter(d => l.startsWith(d.toLowerCase() + '\\') || l === d.toLowerCase()).sort((a, b) => b.length - a.length)[0] || S.cfg.folder || ''; }
@@ -916,14 +924,16 @@ function visible() {
     if (S.sort === 'added') return list.sort((a, b) => (b.seenAt || 0) - (a.seenAt || 0) || norm(a.title).localeCompare(norm(b.title)));
   }
   if (S.view === 'new') list = list.filter(r => !r.watched);
-  if (S.view === 'xxx') { if (S.star) list = list.filter(r => starsOf(r).includes(S.star)); }
+  if (S.view === 'xxx') { if (S.xmode === 'stars') { if (S.star) list = list.filter(r => starsOf(r).includes(S.star)); } else if (S.xf) list = list.filter(r => xfolder(r) === S.xf); }
   else if (S.genre) list = list.filter(r => genres(r).includes(S.genre));
   if (S.q) {
     const q = norm(S.q);
     list = list.filter(r => norm([r.title, r.meta?.cm?.title, r.meta?.alt, r.year, ...(r.meta?.actors || []), ...(r.meta?.director || []), ...genres(r), ...(r.adult ? starsOf(r) : []), baseOf(r.path || '')].join(' ')).includes(q));
   }
   const k = { added: r => -r.added, imdb: r => -(r.meta?.rating || 0), cm: r => -(r.meta?.cm?.rating || 0), mine: r => -(r.mine || 0), q: r => -(quality(r).v + quality(r).a), year: r => -(r.year || 0), title: r => norm(r.title) }[S.sort];
-  return list.sort((a, b) => { const x = k(a), y = k(b); return x < y ? -1 : x > y ? 1 : 0; });
+  list.sort((a, b) => { const x = k(a), y = k(b); return x < y ? -1 : x > y ? 1 : 0; });
+  if (S.view === 'xxx' && (S.xmode || 'folders') === 'folders' && !S.xf) list.sort((a, b) => xfolder(a).localeCompare(xfolder(b), 'ro', { numeric: true }));
+  return list;
 }
 function render() {
   const all = S.recs;
@@ -933,15 +943,26 @@ function render() {
   $('#fView').innerHTML = [['all', 'Toate'], ['new', 'Nevăzute'], ['seen', 'Văzute'], ['gone', 'Memorie (șterse)'], ...(showX ? [['xxx', 'XXX 🔓 blochează']] : [])].map(([k, l]) => `<button type="button" role="tab" data-v="${k}" class="${S.view === k ? 'on' : ''}" aria-selected="${S.view === k}" ${k === 'xxx' && S.unlocked && S.view === 'xxx' ? 'title="Apasă ca să blochezi"' : ''}>${l}${k === 'xxx' && !S.unlocked ? '' : `<span>${cnt[k]}</span>`}</button>`).join('');
   const gs = {}; all.filter(r => (S.view === 'seen' ? r.watched : r.present) && (S.view === 'xxx') === !!r.adult).forEach(r => genres(r).forEach(g => gs[g] = (gs[g] || 0) + 1));
   if (S.view === 'xxx') {
+    S.xmode ||= 'folders';
+    const sw = `<span class="xsw"><button type="button" data-xm="folders" class="${S.xmode === 'folders' ? 'on' : ''}">${ico.folder}Pe foldere</button><button type="button" data-xm="stars" class="${S.xmode === 'stars' ? 'on' : ''}">Pe actori</button></span>`;
+    if (S.xmode === 'folders') {
+      const fs2 = {}; all.filter(r => r.present && r.adult).forEach(r => { const k = xfolder(r); fs2[k] = (fs2[k] || 0) + 1; });
+      if (S.xf && !fs2[S.xf]) S.xf = '';
+      $('#fGenre').innerHTML = sw + `<button type="button" data-xf="" class="${!S.xf ? 'on' : ''}">Toate folderele</button>` + Object.entries(fs2).sort((a, b) => a[0].localeCompare(b[0], 'ro', { numeric: true })).map(([g, n]) => `<button type="button" data-xf="${esc(g)}" class="${S.xf === g ? 'on' : ''}">${ico.folder}${esc(g)}<i>${n}</i></button>`).join('');
+    } else {
     const ss = {}; all.filter(r => r.present && r.adult).forEach(r => starsOf(r).forEach(g => ss[g] = (ss[g] || 0) + 1));
     if (S.star && !ss[S.star]) S.star = '';
     $('#fGenre').innerHTML = `<button type="button" data-s="" class="${!S.star ? 'on' : ''}">Toți actorii</button>` + Object.entries(ss).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([g, n]) => `<button type="button" data-s="${esc(g)}" class="${S.star === g ? 'on' : ''}">${esc(g)}<i>${n}</i></button>`).join('') + (Object.keys(ss).length ? '' : `<span class="muted" style="font-size:13px;align-self:center">Nu am găsit actori în numele fișierelor. Îi poți scrie în pagina fiecărui film.</span>`);
+    $('#fGenre').insertAdjacentHTML('afterbegin', sw);
+    }
   } else $('#fGenre').innerHTML = `<button type="button" data-g="" class="${!S.genre ? 'on' : ''}">Toate genurile</button>` + Object.entries(gs).sort((a, b) => b[1] - a[1]).map(([g, n]) => `<button type="button" data-g="${esc(g)}" class="${S.genre === g ? 'on' : ''}">${esc(g)}<i>${n}</i></button>`).join('');
   const all2 = visible(); const list = all2.slice(0, S.limit || 120);
   const sb = $('#seenBar'); sb.hidden = S.view !== 'seen';
   $('#fSort').options[0].textContent = S.view === 'seen' ? 'Văzute recent (pe luni)' : 'Adăugate recent';
   const mk = r => r.seenAt ? new Date(r.seenAt).toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' }) : 'Fără dată';
-  const grouped = S.view === 'seen' && S.sort === 'added';
+  const xg = S.view === 'xxx' && (S.xmode || 'folders') === 'folders' && !S.xf;
+  const grouped = (S.view === 'seen' && S.sort === 'added') || xg;
+  const gk = r => xg ? xfolder(r) : mk(r);
   const mCount = {};
   if (S.view === 'seen') {
     const ys = {}; S.recs.filter(r => r.watched && !r.adult).forEach(r => { const y = r.seenAt ? new Date(r.seenAt).getFullYear() : 'none'; ys[y] = (ys[y] || 0) + 1; });
@@ -949,11 +970,12 @@ function render() {
     $('#bDates').hidden = !S.cfg.cmUser || S.demo;
     if (grouped) all2.forEach(r => { const k = mk(r); mCount[k] = (mCount[k] || 0) + 1; });
   }
+  if (xg) all2.forEach(r => { const k = gk(r); mCount[k] = (mCount[k] || 0) + 1; });
   let lastK = null;
   $('#grid').innerHTML = list.length ? list.map(r => {
     const q = quality(r);
     let head = '';
-    if (grouped) { const k = mk(r); if (k !== lastK) { lastK = k; head = `<h2 class="mh">${esc(k)}<span>${mCount[k]} ${mCount[k] === 1 ? 'film' : 'filme'}</span></h2>`; } }
+    if (grouped) { const k = gk(r); if (k !== lastK) { lastK = k; head = `<h2 class="mh">${xg ? ico.folder : ''}${esc(k)}<span>${mCount[k]} ${mCount[k] === 1 ? 'film' : 'filme'}</span></h2>`; } }
     return head + `<button type="button" class="card ${r.present ? '' : r.imported ? 'ext' : 'gone'}" data-id="${r.id}"><div class="pw"><img src="${posterSrc(r)}" alt="" loading="lazy"><div class="shine"></div>
       <span class="q">${r.present ? esc(q.label) : r.imported ? 'CINEMAGIA' : 'ȘTERS'}</span>${r.watched ? `<span class="seen" title="Văzut">${ico.check}</span>` : ''}
       <div class="ov">${r.meta?.rating ? `<span class="im">IMDb ${r.meta.rating}</span>` : ''}${r.meta?.cm?.rating ? `<span class="cm">CM ${(+r.meta.cm.rating).toFixed(1)}</span>` : ''}</div>
@@ -2318,8 +2340,9 @@ function wizard(start = 0) {
 }
 
 /* ================= changelog ================= */
-const VERSION = '1.8.5';
+const VERSION = '1.8.6';
 const CHANGES = [
+  ['1.8.6', '23 decembrie 2026', ['Secțiunea XXX se vede pe foldere, exact cum le ai pe disc: fiecare folder are titlul lui și numărul de filme, iar sus alegi un folder anume', 'Comutator „Pe foldere / Pe actori” în XXX', 'Sortarea „Adăugate recent” merge și în XXX, în fiecare folder']],
   ['1.8.5', '23 decembrie 2026', ['Procesorul stă mult mai jos: nu mai recalculez fundalul la fiecare mișcare de mouse, fără blur peste video, clipul de sus se oprește când nu e pe ecran sau aplicația nu e în față, ffmpeg folosește mai puține nuclee', 'Cinemagia se citește o singură dată, la pornirea aplicației', 'Clipurile de previzualizare se refac fără pătrățelele verzi de la început', 'Filmele porno sunt recunoscute mult mai bine: nume de tip „Studio - 22 10 02 - Nume”, zeci de cuvinte noi și după folder (dacă majoritatea dintr-un folder sunt XXX, tot folderul merge la XXX)', 'Setări › XXX › Foldere XXX: alegi un folder și tot ce e în el intră la XXX, oricum s-ar numi fișierele', 'Când muți un film la XXX și mai sunt filme în același folder, te întreb dacă muți tot folderul', 'Programul instalat se uită acum și la imagini: un detector care merge pe calculatorul tău, fără internet, verifică cadrele filmelor care nu sunt pe IMDb și le mută singur la XXX', 'Sigla de sus e ca iconița aplicației (E/> cu MOVIES), cu o strălucire animată']],
   ['1.8.4', '23 decembrie 2026', ['„Ce e nou” și celelalte ferestre se deschid de sus, cu cea mai nouă versiune prima']],
   ['1.8.3', '22 decembrie 2026', ['Actualizările vin acum de pe GitHub (exelisromania/exelis-movies-updates), gratuit și fără limite']],
@@ -2583,7 +2606,7 @@ $('#fView').addEventListener('click', e => {
   if (b.dataset.v === 'xxx') { if (!S.unlocked) return askPin(); if (S.view === 'xxx') return lockX(); }
   S.view = b.dataset.v; render();
 });
-$('#fGenre').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) { S.genre = b.dataset.g; render(); } const a = e.target.closest('[data-s]'); if (a) { S.star = a.dataset.s; S.limit = 120; render(); } });
+$('#fGenre').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) { S.genre = b.dataset.g; render(); } const a = e.target.closest('[data-s]'); if (a) { S.star = a.dataset.s; S.limit = 120; render(); } const xm = e.target.closest('[data-xm]'); if (xm) { S.xmode = xm.dataset.xm; S.limit = 120; render(); } const xf = e.target.closest('[data-xf]'); if (xf) { S.xf = xf.dataset.xf; S.limit = 120; render(); } });
 $('#fSort').onchange = e => { S.sort = e.target.value; render(); };
 $('#q').oninput = e => { S.q = e.target.value; render(); };
 $('#qSeen').oninput = e => { S.qSeen = e.target.value; S.limit = 120; render(); };

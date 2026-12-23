@@ -1,14 +1,9 @@
 {
- "version": "1.8.5",
+ "version": "1.8.6",
  "date": "23 decembrie 2026",
  "notes": [
-  "Procesorul stă mult mai jos: nu mai recalculez fundalul la fiecare mișcare de mouse, fără blur peste video, clipul de sus se oprește când nu e pe ecran sau aplicația nu e în față, ffmpeg folosește mai puține nuclee",
-  "Cinemagia se citește o singură dată, la pornirea aplicației",
-  "Clipurile de previzualizare se refac fără pătrățelele verzi de la început",
-  "Filmele porno sunt recunoscute mult mai bine: nume de tip „Studio - 22 10 02 - Nume”, zeci de cuvinte noi și după folder (dacă majoritatea dintr-un folder sunt XXX, tot folderul merge la XXX)",
-  "Setări › XXX › Foldere XXX: alegi un folder și tot ce e în el intră la XXX, oricum s-ar numi fișierele",
-  "Când muți un film la XXX și mai sunt filme în același folder, te întreb dacă muți tot folderul",
-  "Programul instalat se uită acum și la imagini: un detector care merge pe calculatorul tău, fără internet, verifică cadrele filmelor care nu sunt pe IMDb și le mută singur la XXX",
-  "Sigla de sus e ca iconița aplicației (E/> cu MOVIES), cu o strălucire animată"
+  "Secțiunea XXX se vede pe foldere, exact cum le ai pe disc: fiecare folder are titlul lui și numărul de filme, iar sus alegi un folder anume",
+  "Comutator „Pe foldere / Pe actori” în XXX",
+  "Sortarea „Adăugate recent” merge și în XXX, în fiecare folder"
  ]
 }
