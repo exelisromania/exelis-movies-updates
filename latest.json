@@ -1,7 +1,9 @@
 {
- "version": "1.8.9",
+ "version": "1.9.0",
  "date": "23 decembrie 2026",
  "notes": [
+  "La XXX coperta e mereu un cadru din film, niciodată o poză de pe internet",
+  "Posterele descărcate pe jumătate (cu dungi colorate și gri jos) se descarcă din nou, singure",
   "Reparat: filmele normale mutate greșit la XXX din cauza regulii pe foldere s-au întors în bibliotecă",
   "Am scos regula „majoritatea din folder e XXX”; la XXX ajung doar filmele recunoscute după nume sau imagini, cele din Folderele XXX alese de tine și cele mutate de tine",
   "Folderul principal cu filme sau un disc întreg nu mai pot fi puse ca Folder XXX"

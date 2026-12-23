@@ -350,7 +350,7 @@ input[type=range]{width:100%;accent-color:var(--vi)}
 <header class="top">
   <div class="brand">
     <span class="bico" aria-hidden="true"><svg viewBox="10 10 244 140" aria-hidden="true"><g fill="none" stroke="#F5F1FF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><polyline points="110,20 20,20 20,140 110,140"/><line x1="20" y1="80" x2="72" y2="80"/></g><rect x="88" y="70" width="18" height="20" rx="3" fill="#B57BFF"/><g fill="none" stroke="#B57BFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><line x1="146" y1="140" x2="178" y2="20"/><polyline points="202,40 244,80 202,120"/></g></svg><i>MOVIES</i></span>
-    <div>Movies<b class="mgr">Manager</b><small>by exelis code · v<span id="verL">1.8.9</span></small></div>
+    <div>Movies<b class="mgr">Manager</b><small>by exelis code · v<span id="verL">1.9.0</span></small></div>
   </div>
   <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Caută titlu, actor, regizor, gen…" autocomplete="off" aria-label="Caută filme"><kbd>/</kbd></label>
   <button class="btn upd hide-s" id="bUpd" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg><span>Actualizează</span></button>
@@ -484,7 +484,7 @@ function quality(rec) {
 }
 
 /* ================= state ================= */
-const S = { frames: {}, framesP: {}, thumbs: {}, yt: undefined, recs: [], cfg: { folder: '', osKey: '' }, view: 'all', genre: '', sort: 'added', q: '', demo: true, posters: {}, busy: 0, total: 0, done: 0, ff: null, vlc: null };
+const S = { xcov: {}, frames: {}, framesP: {}, thumbs: {}, yt: undefined, recs: [], cfg: { folder: '', osKey: '' }, view: 'all', genre: '', sort: 'added', q: '', demo: true, posters: {}, busy: 0, total: 0, done: 0, ff: null, vlc: null };
 let D = null, fs = null, HOME = '', ROOT = '', CACHE = '';
 
 /* ================= desktop bridge ================= */
@@ -831,7 +831,26 @@ async function poster(rec) {
     const srcs = [rec.meta?.poster && rec.meta.poster.replace(/\._V1_.*\.jpg$/, '._V1_SX600.jpg'), rec.meta?.cm?.image, rec.meta?.sugImg].filter(u => u && u.startsWith('https://'));
     for (const u of srcs) { if (await http(u, { file: f }).then(() => true, () => false)) { const st = await fs.stat(f).catch(() => null); if (st?.size > 3000) break; await fs.rm(f).catch(() => {}); } }
   }
-  if (await fs.exists(f)) { S.posters[rec.id] = 'data:image/jpeg;base64,' + await fs.readFile(f, 'base64'); }
+  if (await fs.exists(f)) {
+    const b64 = await fs.readFile(f, 'base64');
+    let broken = false; try { broken = b64.startsWith('/9j/') && !atob(b64.slice(-8)).includes('\xff\xd9'); } catch {}
+    if (broken && !rec._posterRetry) { rec._posterRetry = true; await fs.rm(f).catch(() => {}); delete S.posters[rec.id]; return poster(rec); }
+    if (!broken) S.posters[rec.id] = 'data:image/jpeg;base64,' + b64;
+  }
+}
+/* coperta la XXX: un cadru din film, niciodată o poză de pe internet */
+async function xcover(r) {
+  if (S.xcov[r.id] || !S.ff || !r.present || S.demo) return S.xcov[r.id];
+  const f = joinP(CACHE, `thumbs\\x_${r.id}.jpg`);
+  if (!(await fs.exists(f))) {
+    let dur = r.probe?.dur; if (!dur) { await ffprobe(r).catch(() => {}); dur = r.probe?.dur; }
+    for (const at of [0.3, 0.5, 0.15]) {
+      await run(S.ff.mpeg, ['-y', '-threads', '2', '-ss', String(Math.floor((dur || 600) * at)), '-i', r.path, '-frames:v', '1', '-vf', 'scale=400:600:force_original_aspect_ratio=increase,crop=400:600', '-q:v', '4', f], { timeout: 60000 }).catch(() => {});
+      const st = await fs.stat(f).catch(() => null); if (st?.size > 6000) break; await fs.rm(f).catch(() => {});
+    }
+  }
+  if (await fs.exists(f)) S.xcov[r.id] = 'data:image/jpeg;base64,' + await fs.readFile(f, 'base64');
+  return S.xcov[r.id];
 }
 async function ffprobe(rec) {
   if (!S.ff) return;
@@ -887,6 +906,7 @@ async function enrichAll() {
   await Promise.all([worker(), worker(), worker()]);
   S.total = 0; setStatus();
   for (const r of S.recs.filter(r => r.present && !r.adult)) { if (S.stop) return; await frames(r).catch(() => {}); }
+  { let k = 0; for (const r of S.recs.filter(r => r.present && r.adult && !S.xcov[r.id])) { if (S.stop) break; await xcover(r).catch(() => {}); if (++k % 6 === 0 && S.view === 'xxx') render(); } if (k && S.view === 'xxx') render(); }
   await nsfwScan().catch(() => {});
   for (const r of S.recs.filter(r => r.present)) { if (S.stop) return; await preview(r).catch(() => {}); }
 }
@@ -950,7 +970,7 @@ function setStatus(txt) {
   $('#ffhint')?.addEventListener('click', e => { e.preventDefault(); openSettings(); });
 }
 const genres = r => r.meta?.cm?.genres?.length ? r.meta.cm.genres : (r.meta?.genres || []).map(g => GEN_RO[g] || g);
-const posterSrc = r => S.posters[r.id] || S.frames[r.id]?.[1] || genPoster(r);
+const posterSrc = r => r.adult ? (S.xcov[r.id] || S.frames[r.id]?.[2] || genPoster(r)) : (S.posters[r.id] || S.frames[r.id]?.[1] || genPoster(r));
 function genPoster(r) {
   let h = 0; for (const c of r.title || '') h = (h * 31 + c.charCodeAt(0)) % 360;
   const t = esc(r.title || '').split(' ');
@@ -2399,8 +2419,9 @@ function wizard(start = 0) {
 }
 
 /* ================= changelog ================= */
-const VERSION = '1.8.9';
+const VERSION = '1.9.0';
 const CHANGES = [
+  ['1.9.0', '23 decembrie 2026', ['La XXX coperta e mereu un cadru din film, niciodată o poză de pe internet', 'Posterele descărcate pe jumătate (cu dungi colorate și gri jos) se descarcă din nou, singure']],
   ['1.8.9', '23 decembrie 2026', ['Reparat: filmele normale mutate greșit la XXX din cauza regulii pe foldere s-au întors în bibliotecă', 'Am scos regula „majoritatea din folder e XXX”; la XXX ajung doar filmele recunoscute după nume sau imagini, cele din Folderele XXX alese de tine și cele mutate de tine', 'Folderul principal cu filme sau un disc întreg nu mai pot fi puse ca Folder XXX']],
   ['1.8.8', '23 decembrie 2026', ['Secțiunea XXX e ca un Explorer: vezi folderele tale ca niște carduri, intri în ele și vezi filmele, fără adrese de disc; sus ai drumul (XXX › folder › subfolder) ca să te întorci']],
   ['1.8.7', '23 decembrie 2026', ['Salvează biblioteca într-un fișier .exelis (Setări › Bibliotecă), ca pe un playlist: filmele, folderele, ce ai văzut, notele, actorii, secțiunea XXX', 'Încarcă biblioteca după o reinstalare sau pe alt calculator, fără Cinemagia; o poți încărca direct din primul ecran după instalare']],
