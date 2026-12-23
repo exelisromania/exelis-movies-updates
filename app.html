@@ -344,7 +344,7 @@ input[type=range]{width:100%;accent-color:var(--vi)}
 <header class="top">
   <div class="brand">
     <span class="bico" aria-hidden="true"><svg viewBox="10 10 244 140" aria-hidden="true"><g fill="none" stroke="#F5F1FF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><polyline points="110,20 20,20 20,140 110,140"/><line x1="20" y1="80" x2="72" y2="80"/></g><rect x="88" y="70" width="18" height="20" rx="3" fill="#B57BFF"/><g fill="none" stroke="#B57BFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><line x1="146" y1="140" x2="178" y2="20"/><polyline points="202,40 244,80 202,120"/></g></svg><i>MOVIES</i></span>
-    <div>Movies<b class="mgr">Manager</b><small>by exelis code · v<span id="verL">1.8.6</span></small></div>
+    <div>Movies<b class="mgr">Manager</b><small>by exelis code · v<span id="verL">1.8.7</span></small></div>
   </div>
   <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Caută titlu, actor, regizor, gen…" autocomplete="off" aria-label="Caută filme"><kbd>/</kbd></label>
   <button class="btn upd hide-s" id="bUpd" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg><span>Actualizează</span></button>
@@ -526,6 +526,44 @@ $d=New-Object System.Windows.Forms.OpenFileDialog;$d.Title=${psq(title)};$d.Mult
 $f=New-Object System.Windows.Forms.Form;$f.TopMost=$true
 if($d.ShowDialog($f) -eq 'OK'){[Console]::OutputEncoding=[Text.Encoding]::UTF8;$d.FileNames|%{Write-Output $_}}`).then(o => o.split(/\r?\n/).filter(Boolean));
 
+const pickSave = (title, name) => ps(`Add-Type -AssemblyName System.Windows.Forms
+$d=New-Object System.Windows.Forms.SaveFileDialog;$d.Title=${psq(title)};$d.FileName=${psq(name)};$d.Filter='Bibliotecă Exelis Movies|*.exelis|Toate|*.*';$d.DefaultExt='exelis';$d.InitialDirectory=[Environment]::GetFolderPath('MyDocuments')
+$f=New-Object System.Windows.Forms.Form;$f.TopMost=$true
+if($d.ShowDialog($f) -eq 'OK'){[Console]::OutputEncoding=[Text.Encoding]::UTF8;Write-Output $d.FileName}`).then(o => o.trim());
+/* Salvare / încărcare bibliotecă (ca un playlist) */
+async function exportLib() {
+  if (S.demo) return toast('În aplicația instalată salvezi biblioteca într-un fișier.');
+  const name = `Biblioteca Exelis Movies ${new Date().toISOString().slice(0, 10)}.exelis`;
+  const f = await pickSave('Unde salvez biblioteca?', name).catch(() => '');
+  if (!f) return;
+  const cfg = { ...S.cfg }; delete cfg.lastUpd; delete cfg.cmLast;
+  const data = { app: 'Exelis Movies Manager', kind: 'biblioteca', v: 1, version: VERSION, saved: new Date().toISOString(), cfg, recs: S.recs.map(r => { const x = { ...r }; delete x._load; delete x._stars; return x; }) };
+  try {
+    await fs.writeFile(f, JSON.stringify(data), 'utf8');
+    const n = S.recs.filter(r => !r.imported).length, w = S.recs.filter(r => r.watched).length;
+    modal(`<h2>Biblioteca e salvată</h2><p class="muted"><span class="mono">${esc(f)}</span></p><p>${n} filme cu folderele lor, ${w} văzute, notele tale, actorii, secțiunea XXX și setările. Dacă reinstalezi aplicația sau o pui pe alt calculator, alegi „Încarcă biblioteca” și totul revine exact cum era.</p><div class="acts"><button class="btn" type="button" id="bkShow">${ico.folder}Arată fișierul</button><button class="btn p" type="button" data-close>Super</button></div>`, m => { m.querySelector('#bkShow').onclick = () => D.shell.showItemInFolder(f).catch(() => {}); });
+  } catch (e) { toast('Nu am putut salva: ' + e.message, 1); }
+}
+async function importLib(after) {
+  if (S.demo) return toast('În aplicația instalată încarci o bibliotecă salvată.');
+  const [f] = await pickFiles('Alege biblioteca salvată', 'Bibliotecă Exelis Movies|*.exelis;*.json|Toate|*.*').catch(() => []);
+  if (!f) return false;
+  let data; try { data = JSON.parse(await fs.readFile(f, 'utf8')); } catch { toast('Fișierul nu e o bibliotecă Exelis Movies.', 1); return false; }
+  if (!Array.isArray(data?.recs) || !data.cfg) { toast('Fișierul nu e o bibliotecă Exelis Movies.', 1); return false; }
+  const n = data.recs.filter(r => !r.imported).length, w = data.recs.filter(r => r.watched).length;
+  const ok = await ask('Încarci biblioteca?', `<span class="mono">${esc(baseOf(f))}</span>${data.saved ? ` · salvată pe ${new Date(data.saved).toLocaleDateString('ro-RO')}` : ''}<br><br>${n} filme, ${w} văzute, cu folderele, notele, actorii și secțiunea XXX.${S.recs.length ? `<br><br>Biblioteca de acum (${S.recs.length} filme) e înlocuită; păstrez o copie în folderul ExelisMovies.` : ''}`, 'Încarcă');
+  if (!ok) return false;
+  try { if (S.recs.length) await fs.copyFile(joinP(ROOT, 'library.json'), joinP(ROOT, `library-inainte-de-incarcare-${Date.now()}.json`)); } catch {}
+  const keep = { pinHash: S.cfg.pinHash };
+  S.recs = data.recs; S.cfg = { ...S.cfg, ...data.cfg, onboarded: true, setupLater: false };
+  if (!S.cfg.pinHash && keep.pinHash) S.cfg.pinHash = keep.pinHash;
+  S.recs.forEach(r => { r._load = false; r.subs ||= []; });
+  S.view = 'all'; S.genre = ''; S.star = ''; S.xf = ''; S.heroIds = null;
+  save(); render(); after && after();
+  toast(`Biblioteca e încărcată: ${n} filme, ${w} văzute.`);
+  if (S.cfg.folder) refreshLib();
+  return true;
+}
 let saveT;
 let saveQ = Promise.resolve();
 function save() {
@@ -1905,6 +1943,8 @@ async function drawSet(o, close) {
         ${srow('Unde stau filmele', S.cfg.folder ? `<span class="mono">${esc(S.cfg.folder)}</span>` : 'Niciun folder ales încă.', `<button class="btn sm" type="button" id="stPick">${ico.folder}Schimbă</button>`)}
         ${(S.cfg.extra || []).map((d, i) => srow('Folder adăugat', `<span class="mono">${esc(d)}</span>`, `<button class="btn sm" type="button" data-xo="${i}">${ico.ext}Deschide</button><button class="btn sm danger" type="button" data-xr="${i}">Scoate</button>`)).join('')}
         ${srow('Adaugă alt folder cu filme', 'Filmele rămân unde sunt; aplicația le citește și de acolo.', `<button class="btn sm" type="button" id="stAddF">${ico.folder}Adaugă folder</button>`)}
+        ${srow('Salvează biblioteca', 'Un fișier cu tot: filmele, folderele, ce ai văzut, notele, actorii, secțiunea XXX. Îl păstrezi ca pe un playlist.', `<button class="btn sm" type="button" id="stExp">${ico.copy}Salvează</button>`)}
+        ${srow('Încarcă biblioteca', 'După o reinstalare sau pe alt calculator: alegi fișierul salvat și totul revine cum era, fără Cinemagia.', `<button class="btn sm" type="button" id="stImp">${ico.folder}Încarcă</button>`)}
         ${srow('Golește aplicația', 'Scot toate filmele, folderele și istoricul din aplicație, ca la prima instalare. Fișierele de pe disc NU sunt atinse. Păstrez o copie de siguranță.', `<button class="btn sm danger" type="button" id="stWipe">${ico.trash}Golește</button>`)}
         ${srow('Deschide folderul', 'În File Explorer.', `<button class="btn sm" type="button" id="stOpenF" ${S.cfg.folder ? '' : 'disabled'}>${ico.ext}Deschide</button>`)}
       </div>
@@ -1960,6 +2000,8 @@ async function drawSet(o, close) {
   on('#stPick', async () => { const f = await pickFolder('Alege folderul cu filme', S.cfg.folder); if (f && f !== S.cfg.folder) { S.cfg.folder = f.replace(/[\\/]+$/, ''); save(); toast('Folder schimbat. Scanez filmele.'); scan(); drawSet(o, close); } });
   on('#stOpenF', () => D.shell.openPath(S.cfg.folder).catch(() => {}));
   on('#stAddF', () => { close(); addFolder(); });
+  on('#stExp', () => exportLib());
+  on('#stImp', () => { close(); importLib(); });
   on('#stNs', async () => { close(); S.recs.forEach(r => { if (!r.adultSet) r.nsfwChecked = false; }); S.stop = false; toast('Analizez imaginile în fundal. Vezi progresul jos.'); await nsfwScan(); });
   on('#stXxD', async () => { const f = await pickFolder('Alege folderul cu filme XXX', S.cfg.folder); if (!f) return; const d = f.replace(/[\\/]+$/, ''); S.cfg.xxxDirs = [...new Set([...(S.cfg.xxxDirs || []), d])]; const before = S.recs.filter(r => r.adult).length; xxxByFolder(); save(); render(); toast(`Folder XXX adăugat · ${S.recs.filter(r => r.adult).length - before} filme mutate în XXX.`); drawSet(); });
   p.querySelectorAll('[data-xxr]').forEach(b => b.onclick = () => { S.cfg.xxxDirs.splice(+b.dataset.xxr, 1); save(); drawSet(); toast('Folderul nu mai e XXX. Filmele mutate rămân la XXX până le scoți din pagina lor.'); });
@@ -2304,7 +2346,7 @@ function wizard(start = 0) {
     const k = WSTEPS[i];
     const dots = `<div class="row" style="gap:6px;margin-bottom:18px">${WSTEPS.map((_, j) => `<i style="height:5px;flex:1;border-radius:4px;background:${j <= i ? 'var(--vi)' : 'var(--line)'}"></i>`).join('')}</div><p class="muted" style="font-size:13px;margin:0 0 6px">Pasul ${i + 1} din ${WSTEPS.length}</p>`;
     let body = '', next = 'Continuă', skip = false;
-    if (k === 'welcome') body = `<div style="text-align:center"><svg viewBox="10 10 244 140" style="width:110px;margin:10px auto" aria-hidden="true">${$('.brand svg').innerHTML}</svg><h2 style="font-size:34px">Bun venit în Exelis Movies Manager</h2><p class="muted">Aplicația îți organizează filmele dintr-un folder: postere, sinopsis, note IMDb și Cinemagia, trailere, subtitrări testate, note de calitate și istoricul filmelor văzute.</p><p>În următoarele minute te ajut să o configurezi. Fiecare pas e explicat și poți sări peste ce nu vrei acum. Totul se poate schimba oricând din ⚙️ Setări.</p></div>`, next = 'Hai să începem';
+    if (k === 'welcome') body = `<div style="text-align:center"><svg viewBox="10 10 244 140" style="width:110px;margin:10px auto" aria-hidden="true">${$('.brand svg').innerHTML}</svg><h2 style="font-size:34px">Bun venit în Exelis Movies Manager</h2><p class="muted">Aplicația îți organizează filmele dintr-un folder: postere, sinopsis, note IMDb și Cinemagia, trailere, subtitrări testate, note de calitate și istoricul filmelor văzute.</p><p>În următoarele minute te ajut să o configurezi. Fiecare pas e explicat și poți sări peste ce nu vrei acum. Totul se poate schimba oricând din ⚙️ Setări.</p>${S.demo ? '' : `<div class="box" style="text-align:left;margin-top:18px;display:flex;gap:14px;align-items:center"><div style="flex:1"><b>Ai o bibliotecă salvată?</b><p class="muted" style="margin:4px 0 0;font-size:14px">Încarc-o și totul revine cum era: filmele, folderele, ce ai văzut, notele.</p></div><button class="btn" type="button" id="wImp">${ico.folder}Încarcă biblioteca</button></div>`}</div>`, next = 'Hai să începem';
     else if (k === 'folder') body = `<h2>📁 Unde ții filmele?</h2><p class="muted">Alege folderul în care descarci filmele, de exemplu <span class="mono">D:\\Filme</span> sau <span class="mono">Descărcări</span>. Aplicația caută și în subfoldere.</p><div class="box row"><span class="mono" style="flex:1;word-break:break-all">${S.cfg.folder ? esc(S.cfg.folder) : '<span class="muted">Niciun folder ales</span>'}</span><button class="btn p sm" type="button" id="wF">${ico.folder}${S.cfg.folder ? 'Schimbă' : 'Alege folderul'}</button></div>`, skip = !S.cfg.folder;
     else if (k === 'tools') {
       const yt = await findYt();
@@ -2324,6 +2366,7 @@ function wizard(start = 0) {
     q('#wB') && (q('#wB').onclick = () => { i--; draw(); });
     q('#wL') && (q('#wL').onclick = () => { if (k === 'subs') S.cfg.osKey = q('#wK').value.trim(); if (k === 'cm') S.cfg.cmUser = q('#wC').value.trim(); S.cfg.setupLater = true; S.cfg.setupStep = i; save(); w.remove(); setupChip(); toast('Poți continua configurarea oricând din butonul „Termină configurarea” de sus sau din Setări.'); if (S.cfg.folder) scan(); else render(); });
     q('#wS') && (q('#wS').onclick = () => { i++; draw(); });
+    q('#wImp') && (q('#wImp').onclick = async () => { w.style.display = 'none'; const ok = await importLib(() => { w.remove(); setupChip(); }); if (!ok) w.style.display = ''; });
     q('#wF') && (q('#wF').onclick = async () => { const f = await pickFolder('Alege folderul cu filme', S.cfg.folder); if (f) { S.cfg.folder = f.replace(/[\\/]+$/, ''); save(); draw(); } });
     q('#wFF') && (q('#wFF').onclick = async e => { await installFF(e.currentTarget); draw(); });
     q('#wYT') && (q('#wYT').onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Se descarcă…'; if (!(await installYt())) toast('Nu am putut instala yt-dlp. Încearcă mai târziu din fereastra unui film.', 1); draw(); });
@@ -2340,8 +2383,9 @@ function wizard(start = 0) {
 }
 
 /* ================= changelog ================= */
-const VERSION = '1.8.6';
+const VERSION = '1.8.7';
 const CHANGES = [
+  ['1.8.7', '23 decembrie 2026', ['Salvează biblioteca într-un fișier .exelis (Setări › Bibliotecă), ca pe un playlist: filmele, folderele, ce ai văzut, notele, actorii, secțiunea XXX', 'Încarcă biblioteca după o reinstalare sau pe alt calculator, fără Cinemagia; o poți încărca direct din primul ecran după instalare']],
   ['1.8.6', '23 decembrie 2026', ['Secțiunea XXX se vede pe foldere, exact cum le ai pe disc: fiecare folder are titlul lui și numărul de filme, iar sus alegi un folder anume', 'Comutator „Pe foldere / Pe actori” în XXX', 'Sortarea „Adăugate recent” merge și în XXX, în fiecare folder']],
   ['1.8.5', '23 decembrie 2026', ['Procesorul stă mult mai jos: nu mai recalculez fundalul la fiecare mișcare de mouse, fără blur peste video, clipul de sus se oprește când nu e pe ecran sau aplicația nu e în față, ffmpeg folosește mai puține nuclee', 'Cinemagia se citește o singură dată, la pornirea aplicației', 'Clipurile de previzualizare se refac fără pătrățelele verzi de la început', 'Filmele porno sunt recunoscute mult mai bine: nume de tip „Studio - 22 10 02 - Nume”, zeci de cuvinte noi și după folder (dacă majoritatea dintr-un folder sunt XXX, tot folderul merge la XXX)', 'Setări › XXX › Foldere XXX: alegi un folder și tot ce e în el intră la XXX, oricum s-ar numi fișierele', 'Când muți un film la XXX și mai sunt filme în același folder, te întreb dacă muți tot folderul', 'Programul instalat se uită acum și la imagini: un detector care merge pe calculatorul tău, fără internet, verifică cadrele filmelor care nu sunt pe IMDb și le mută singur la XXX', 'Sigla de sus e ca iconița aplicației (E/> cu MOVIES), cu o strălucire animată']],
   ['1.8.4', '23 decembrie 2026', ['„Ce e nou” și celelalte ferestre se deschid de sus, cu cea mai nouă versiune prima']],

@@ -1,7 +1,9 @@
 {
- "version": "1.8.6",
+ "version": "1.8.7",
  "date": "23 decembrie 2026",
  "notes": [
+  "Salvează biblioteca într-un fișier .exelis (Setări › Bibliotecă), ca pe un playlist: filmele, folderele, ce ai văzut, notele, actorii, secțiunea XXX",
+  "Încarcă biblioteca după o reinstalare sau pe alt calculator, fără Cinemagia; o poți încărca direct din primul ecran după instalare",
   "Secțiunea XXX se vede pe foldere, exact cum le ai pe disc: fiecare folder are titlul lui și numărul de filme, iar sus alegi un folder anume",
   "Comutator „Pe foldere / Pe actori” în XXX",
   "Sortarea „Adăugate recent” merge și în XXX, în fiecare folder"
