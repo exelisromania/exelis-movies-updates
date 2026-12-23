@@ -1,9 +1,8 @@
 {
- "version": "1.9.1",
+ "version": "1.9.2",
  "date": "23 decembrie 2026",
  "notes": [
-  "Filmele XXX cu nume neutre ajung iar singure la XXX: dacă într-un subfolder majoritatea sunt XXX, le iau și pe celelalte fără IMDb",
-  "Regula nu se aplică niciodată folderului principal (G:) sau unui disc întreg, iar filmele găsite pe IMDb sau Cinemagia rămân la filme",
-  "Previzualizarea la hover merge și la filmele încă neanalizate (le analizez pe loc)"
+  "Fiecare film e analizat singur (după nume și după imagini), fără reguli pe foldere",
+  "Previzualizarea la hover merge și la filmele încă neanalizate"
  ]
 }
