@@ -1,11 +1,9 @@
 {
- "version": "1.8.7",
+ "version": "1.8.8",
  "date": "23 decembrie 2026",
  "notes": [
+  "Secțiunea XXX e ca un Explorer: vezi folderele tale ca niște carduri, intri în ele și vezi filmele, fără adrese de disc; sus ai drumul (XXX › folder › subfolder) ca să te întorci",
   "Salvează biblioteca într-un fișier .exelis (Setări › Bibliotecă), ca pe un playlist: filmele, folderele, ce ai văzut, notele, actorii, secțiunea XXX",
-  "Încarcă biblioteca după o reinstalare sau pe alt calculator, fără Cinemagia; o poți încărca direct din primul ecran după instalare",
-  "Secțiunea XXX se vede pe foldere, exact cum le ai pe disc: fiecare folder are titlul lui și numărul de filme, iar sus alegi un folder anume",
-  "Comutator „Pe foldere / Pe actori” în XXX",
-  "Sortarea „Adăugate recent” merge și în XXX, în fiecare folder"
+  "Încarcă biblioteca după o reinstalare sau pe alt calculator, fără Cinemagia; o poți încărca direct din primul ecran după instalare"
  ]
 }

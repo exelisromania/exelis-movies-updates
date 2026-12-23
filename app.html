@@ -336,6 +336,12 @@ input[type=range]{width:100%;accent-color:var(--vi)}
 #upd .ub{position:relative}#upd .ux{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(245,241,255,.18);background:rgba(245,241,255,.06);color:#F5F1FF;font:400 22px/1 sans-serif;cursor:pointer;display:grid;place-items:center;transition:.15s}#upd .ux:hover{background:#ff4d6d;border-color:#ff4d6d}
 #upd .unew{text-align:left;margin:14px 0 4px;padding:14px 16px;border-radius:14px;background:rgba(181,123,255,.08);border:1px solid rgba(181,123,255,.22)}#upd .unew b{font-size:14px;color:#B57BFF}#upd .unotes{margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.55;color:#E6DEFF;max-height:240px;overflow:auto}#bUpd.hasnew::after{content:'';position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:#ff4d6d;box-shadow:0 0 0 2px #0B0814}#bUpd{position:relative}
 .xsw{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);margin-right:8px}.xsw button{border:0!important;background:none}.xsw button.on{background:var(--vi)!important;color:#fff}#fGenre button svg,.mh svg{width:14px;height:14px;margin-right:6px;vertical-align:-2px}
+.xcr{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}.xcr .xsep{color:var(--mut);padding:0 2px}
+.fcard{all:unset;cursor:pointer;display:block;min-width:0}.fcard .fpw{position:relative;aspect-ratio:2/3;border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#2a1a4a,#120D1F);border:1px solid rgba(181,123,255,.35);transition:transform .2s,box-shadow .2s}
+.fcard:hover .fpw{transform:translateY(-4px);box-shadow:0 14px 34px rgba(181,123,255,.35)}.fcard h3{margin:10px 2px 2px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fcard .cs{color:var(--mut);font-size:13px;margin:0 2px}
+.fcol{position:absolute;inset:0;display:grid;gap:2px;opacity:.85}.fcol.n1{grid-template-columns:1fr}.fcol.n2{grid-template-columns:1fr 1fr}.fcol.n3,.fcol.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}.fcol.n3 img:first-child{grid-row:span 2}.fcol img{width:100%;height:100%;object-fit:cover;display:block}
+.fcard .fpw::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(11,8,20,.85),transparent 55%)}.ftab{position:absolute;left:10px;bottom:10px;z-index:2;width:34px;height:34px;border-radius:10px;background:var(--vi);display:grid;place-items:center;color:#fff}.ftab svg{width:18px;height:18px}
+.fcard.up .fpw{display:grid;place-items:center;border-style:dashed}.fup{font-size:46px;color:var(--vi)}
 #hp .hb.del:hover{background:#ff4d6d;border-color:#ff4d6d;color:#fff}
 </style>
 </head>
@@ -344,7 +350,7 @@ input[type=range]{width:100%;accent-color:var(--vi)}
 <header class="top">
   <div class="brand">
     <span class="bico" aria-hidden="true"><svg viewBox="10 10 244 140" aria-hidden="true"><g fill="none" stroke="#F5F1FF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><polyline points="110,20 20,20 20,140 110,140"/><line x1="20" y1="80" x2="72" y2="80"/></g><rect x="88" y="70" width="18" height="20" rx="3" fill="#B57BFF"/><g fill="none" stroke="#B57BFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><line x1="146" y1="140" x2="178" y2="20"/><polyline points="202,40 244,80 202,120"/></g></svg><i>MOVIES</i></span>
-    <div>Movies<b class="mgr">Manager</b><small>by exelis code · v<span id="verL">1.8.7</span></small></div>
+    <div>Movies<b class="mgr">Manager</b><small>by exelis code · v<span id="verL">1.8.8</span></small></div>
   </div>
   <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Caută titlu, actor, regizor, gen…" autocomplete="off" aria-label="Caută filme"><kbd>/</kbd></label>
   <button class="btn upd hide-s" id="bUpd" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg><span>Actualizează</span></button>
@@ -639,6 +645,13 @@ function xxxByFolder() {
     if (list.length >= 3 && a >= 2 && a / list.length >= 0.5) list.forEach(r => { if (!r.adultSet) r.adult = true; });
   }
 }
+function xparts(r) {
+  if (!r.path) return [];
+  const root = rootOf(r.path), d = dirOf(r.path);
+  const rel = d.length > root.length ? d.slice(root.length + 1).split('\\').filter(Boolean) : [];
+  return (S.cfg.extra || []).length ? [baseOf(root), ...rel] : rel;
+}
+const xin = (r, P) => { const a = xparts(r); return a.length >= P.length && P.every((x, i) => a[i] === x); };
 function xfolder(r) {
   if (!r.path) return '—';
   const root = rootOf(r.path), d = dirOf(r.path);
@@ -962,7 +975,7 @@ function visible() {
     if (S.sort === 'added') return list.sort((a, b) => (b.seenAt || 0) - (a.seenAt || 0) || norm(a.title).localeCompare(norm(b.title)));
   }
   if (S.view === 'new') list = list.filter(r => !r.watched);
-  if (S.view === 'xxx') { if (S.xmode === 'stars') { if (S.star) list = list.filter(r => starsOf(r).includes(S.star)); } else if (S.xf) list = list.filter(r => xfolder(r) === S.xf); }
+  if (S.view === 'xxx') { if (S.xmode === 'stars') { if (S.star) list = list.filter(r => starsOf(r).includes(S.star)); } else { const P = S.xpath || []; list = list.filter(r => { const a = xparts(r); return a.length === P.length && xin(r, P); }); } }
   else if (S.genre) list = list.filter(r => genres(r).includes(S.genre));
   if (S.q) {
     const q = norm(S.q);
@@ -970,7 +983,6 @@ function visible() {
   }
   const k = { added: r => -r.added, imdb: r => -(r.meta?.rating || 0), cm: r => -(r.meta?.cm?.rating || 0), mine: r => -(r.mine || 0), q: r => -(quality(r).v + quality(r).a), year: r => -(r.year || 0), title: r => norm(r.title) }[S.sort];
   list.sort((a, b) => { const x = k(a), y = k(b); return x < y ? -1 : x > y ? 1 : 0; });
-  if (S.view === 'xxx' && (S.xmode || 'folders') === 'folders' && !S.xf) list.sort((a, b) => xfolder(a).localeCompare(xfolder(b), 'ro', { numeric: true }));
   return list;
 }
 function render() {
@@ -984,9 +996,9 @@ function render() {
     S.xmode ||= 'folders';
     const sw = `<span class="xsw"><button type="button" data-xm="folders" class="${S.xmode === 'folders' ? 'on' : ''}">${ico.folder}Pe foldere</button><button type="button" data-xm="stars" class="${S.xmode === 'stars' ? 'on' : ''}">Pe actori</button></span>`;
     if (S.xmode === 'folders') {
-      const fs2 = {}; all.filter(r => r.present && r.adult).forEach(r => { const k = xfolder(r); fs2[k] = (fs2[k] || 0) + 1; });
-      if (S.xf && !fs2[S.xf]) S.xf = '';
-      $('#fGenre').innerHTML = sw + `<button type="button" data-xf="" class="${!S.xf ? 'on' : ''}">Toate folderele</button>` + Object.entries(fs2).sort((a, b) => a[0].localeCompare(b[0], 'ro', { numeric: true })).map(([g, n]) => `<button type="button" data-xf="${esc(g)}" class="${S.xf === g ? 'on' : ''}">${ico.folder}${esc(g)}<i>${n}</i></button>`).join('');
+      S.xpath ||= [];
+      const crumbs = [`<button type="button" data-xp="0" class="${!S.xpath.length ? 'on' : ''}">${ico.folder}XXX</button>`, ...S.xpath.map((x, i) => `<span class="xsep">›</span><button type="button" data-xp="${i + 1}" class="${i === S.xpath.length - 1 ? 'on' : ''}">${esc(x)}</button>`)];
+      $('#fGenre').innerHTML = sw + `<span class="xcr">${crumbs.join('')}</span>`;
     } else {
     const ss = {}; all.filter(r => r.present && r.adult).forEach(r => starsOf(r).forEach(g => ss[g] = (ss[g] || 0) + 1));
     if (S.star && !ss[S.star]) S.star = '';
@@ -998,7 +1010,7 @@ function render() {
   const sb = $('#seenBar'); sb.hidden = S.view !== 'seen';
   $('#fSort').options[0].textContent = S.view === 'seen' ? 'Văzute recent (pe luni)' : 'Adăugate recent';
   const mk = r => r.seenAt ? new Date(r.seenAt).toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' }) : 'Fără dată';
-  const xg = S.view === 'xxx' && (S.xmode || 'folders') === 'folders' && !S.xf;
+  const xg = false;
   const grouped = (S.view === 'seen' && S.sort === 'added') || xg;
   const gk = r => xg ? xfolder(r) : mk(r);
   const mCount = {};
@@ -1010,7 +1022,17 @@ function render() {
   }
   if (xg) all2.forEach(r => { const k = gk(r); mCount[k] = (mCount[k] || 0) + 1; });
   let lastK = null;
-  $('#grid').innerHTML = list.length ? list.map(r => {
+  let ftiles = '';
+  if (S.view === 'xxx' && (S.xmode || 'folders') === 'folders') {
+    const P = S.xpath || [], sub = {};
+    all.filter(r => r.present && r.adult && xin(r, P) && xparts(r).length > P.length).forEach(r => (sub[xparts(r)[P.length]] ||= []).push(r));
+    ftiles = Object.entries(sub).sort((a, b) => a[0].localeCompare(b[0], 'ro', { numeric: true })).map(([name, rs]) => {
+      const pics = rs.slice().sort((a, b) => b.added - a.added).slice(0, 4).map(r => `<img src="${posterSrc(r)}" alt="" loading="lazy">`).join('');
+      return `<button type="button" class="fcard" data-xd="${esc(name)}"><div class="fpw"><div class="fcol n${Math.min(rs.length, 4)}">${pics}</div><span class="ftab">${ico.folder}</span></div><h3>${esc(name)}</h3><div class="cs"><span>${rs.length} ${rs.length === 1 ? 'film' : 'filme'}</span></div></button>`;
+    }).join('');
+    if (P.length) ftiles = `<button type="button" class="fcard up" data-xp="${P.length - 1}"><div class="fpw"><span class="fup">←</span></div><h3>Înapoi</h3><div class="cs"><span>${esc(P.length > 1 ? P[P.length - 2] : 'XXX')}</span></div></button>` + ftiles;
+  }
+  $('#grid').innerHTML = ftiles + (list.length ? list.map(r => {
     const q = quality(r);
     let head = '';
     if (grouped) { const k = gk(r); if (k !== lastK) { lastK = k; head = `<h2 class="mh">${xg ? ico.folder : ''}${esc(k)}<span>${mCount[k]} ${mCount[k] === 1 ? 'film' : 'filme'}</span></h2>`; } }
@@ -1019,7 +1041,7 @@ function render() {
       <div class="ov">${r.meta?.rating ? `<span class="im">IMDb ${r.meta.rating}</span>` : ''}${r.meta?.cm?.rating ? `<span class="cm">CM ${(+r.meta.cm.rating).toFixed(1)}</span>` : ''}</div>
       ${r._load ? '<div class="load"><div class="spin"></div></div>' : ''}</div>
       <h3>${esc(r.title)}</h3><div class="cs"><span>${r.year || ''}</span><span>${esc(genres(r)[0] || '')}</span>${r.mine ? `<span class="mine">★ ${r.mine}</span>` : ''}</div></button>`;
-  }).join('') + (all2.length > list.length ? `<div id="more" style="grid-column:1/-1;text-align:center;padding:20px" class="muted">Încă ${all2.length - list.length} filme…</div>` : '') : emptyState();
+  }).join('') + (all2.length > list.length ? `<div id="more" style="grid-column:1/-1;text-align:center;padding:20px" class="muted">Încă ${all2.length - list.length} filme…</div>` : '') : (ftiles ? '' : emptyState()));
   observeCovers();
   setStatus();
   renderHero();
@@ -2383,8 +2405,9 @@ function wizard(start = 0) {
 }
 
 /* ================= changelog ================= */
-const VERSION = '1.8.7';
+const VERSION = '1.8.8';
 const CHANGES = [
+  ['1.8.8', '23 decembrie 2026', ['Secțiunea XXX e ca un Explorer: vezi folderele tale ca niște carduri, intri în ele și vezi filmele, fără adrese de disc; sus ai drumul (XXX › folder › subfolder) ca să te întorci']],
   ['1.8.7', '23 decembrie 2026', ['Salvează biblioteca într-un fișier .exelis (Setări › Bibliotecă), ca pe un playlist: filmele, folderele, ce ai văzut, notele, actorii, secțiunea XXX', 'Încarcă biblioteca după o reinstalare sau pe alt calculator, fără Cinemagia; o poți încărca direct din primul ecran după instalare']],
   ['1.8.6', '23 decembrie 2026', ['Secțiunea XXX se vede pe foldere, exact cum le ai pe disc: fiecare folder are titlul lui și numărul de filme, iar sus alegi un folder anume', 'Comutator „Pe foldere / Pe actori” în XXX', 'Sortarea „Adăugate recent” merge și în XXX, în fiecare folder']],
   ['1.8.5', '23 decembrie 2026', ['Procesorul stă mult mai jos: nu mai recalculez fundalul la fiecare mișcare de mouse, fără blur peste video, clipul de sus se oprește când nu e pe ecran sau aplicația nu e în față, ffmpeg folosește mai puține nuclee', 'Cinemagia se citește o singură dată, la pornirea aplicației', 'Clipurile de previzualizare se refac fără pătrățelele verzi de la început', 'Filmele porno sunt recunoscute mult mai bine: nume de tip „Studio - 22 10 02 - Nume”, zeci de cuvinte noi și după folder (dacă majoritatea dintr-un folder sunt XXX, tot folderul merge la XXX)', 'Setări › XXX › Foldere XXX: alegi un folder și tot ce e în el intră la XXX, oricum s-ar numi fișierele', 'Când muți un film la XXX și mai sunt filme în același folder, te întreb dacă muți tot folderul', 'Programul instalat se uită acum și la imagini: un detector care merge pe calculatorul tău, fără internet, verifică cadrele filmelor care nu sunt pe IMDb și le mută singur la XXX', 'Sigla de sus e ca iconița aplicației (E/> cu MOVIES), cu o strălucire animată']],
@@ -2570,7 +2593,7 @@ $('#grid').addEventListener('pointermove', e => {
 });
 $('#grid').addEventListener('pointerout', e => { const c = e.target.closest('.card'); if (c && !c.contains(e.relatedTarget)) { c.style.transform = ''; } });
 $('#bUpd').addEventListener('click', () => { if (S.demo) return toast('În aplicația instalată verific dacă e o versiune nouă.'); updateAll(); });
-$('#grid').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) { hpClose(); openDet(c.dataset.id); } if (e.target.closest('#ePick')) openSettings(); if (e.target.closest('#eCm')) cmImportDlg(); });
+$('#grid').addEventListener('click', e => { const fd = e.target.closest('[data-xd]'); if (fd) { S.xpath = [...(S.xpath || []), fd.dataset.xd]; S.limit = 120; render(); $('#fView')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; } const up = e.target.closest('.fcard[data-xp]'); if (up) { S.xpath = (S.xpath || []).slice(0, +up.dataset.xp); S.limit = 120; render(); return; } const c = e.target.closest('.card'); if (c) { hpClose(); openDet(c.dataset.id); } if (e.target.closest('#ePick')) openSettings(); if (e.target.closest('#eCm')) cmImportDlg(); });
 function sha256(str) {
   const K = [], H = [];
   let n = 2, c = 0;
@@ -2595,7 +2618,7 @@ function sha256(str) {
 }
 const pinHash = async p => sha256('exelis-movies:' + p);
 let lockT;
-function lockX() { S.unlocked = false; S.star = ''; if (S.view === 'xxx') S.view = 'all'; if ($('#det') && S.recs.find(x => x.id === $('#det').dataset.id)?.adult) closeDet(); render(); }
+function lockX() { S.unlocked = false; S.star = ''; S.xpath = []; if (S.view === 'xxx') S.view = 'all'; if ($('#det') && S.recs.find(x => x.id === $('#det').dataset.id)?.adult) closeDet(); render(); }
 function touchX() { if (!S.unlocked) return; clearTimeout(lockT); lockT = setTimeout(lockX, 15 * 60000); }
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, touchX, { passive: true }));
 function pinPad(title, sub) {
@@ -2650,7 +2673,7 @@ $('#fView').addEventListener('click', e => {
   if (b.dataset.v === 'xxx') { if (!S.unlocked) return askPin(); if (S.view === 'xxx') return lockX(); }
   S.view = b.dataset.v; render();
 });
-$('#fGenre').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) { S.genre = b.dataset.g; render(); } const a = e.target.closest('[data-s]'); if (a) { S.star = a.dataset.s; S.limit = 120; render(); } const xm = e.target.closest('[data-xm]'); if (xm) { S.xmode = xm.dataset.xm; S.limit = 120; render(); } const xf = e.target.closest('[data-xf]'); if (xf) { S.xf = xf.dataset.xf; S.limit = 120; render(); } });
+$('#fGenre').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) { S.genre = b.dataset.g; render(); } const a = e.target.closest('[data-s]'); if (a) { S.star = a.dataset.s; S.limit = 120; render(); } const xm = e.target.closest('[data-xm]'); if (xm) { S.xmode = xm.dataset.xm; S.limit = 120; render(); } const xp = e.target.closest('[data-xp]'); if (xp) { S.xpath = (S.xpath || []).slice(0, +xp.dataset.xp); S.limit = 120; render(); } });
 $('#fSort').onchange = e => { S.sort = e.target.value; render(); };
 $('#q').oninput = e => { S.q = e.target.value; render(); };
 $('#qSeen').oninput = e => { S.qSeen = e.target.value; S.limit = 120; render(); };
