@@ -1,7 +1,8 @@
 {
- "version": "1.10.2",
+ "version": "1.10.3",
  "date": "26 decembrie 2026",
  "notes": [
+  "Am ascuns bara de derulare din dreapta ferestrei (derulezi în continuare cu rotița mouse-ului)",
   "Aplicația pornește mereu normal; modul TV se activează doar când îl pornești tu (butonul cu televizor sau tasta T)"
  ]
 }
