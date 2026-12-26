@@ -1,7 +1,7 @@
 {
- "version": "1.10.1",
+ "version": "1.10.2",
  "date": "26 decembrie 2026",
  "notes": [
-  "Am scos rândul „Ți-ar plăcea” de pe prima pagină"
+  "Aplicația pornește mereu normal; modul TV se activează doar când îl pornești tu (butonul cu televizor sau tasta T)"
  ]
 }
