@@ -1,12 +1,7 @@
 {
- "version": "1.10.0",
+ "version": "1.10.1",
  "date": "26 decembrie 2026",
  "notes": [
-  "Seriale: episoadele sunt grupate pe seriale și sezoane, cu „Următorul episod” și bifă pe fiecare episod (nu mai încarcă lista Toate)",
-  "Colecții: seriile de filme (Matrix, Rocky, Harry Potter…) apar singure, în ordine, și vezi ce părți îți lipsesc",
-  "Statistici: ore văzute pe lună, genurile preferate, notele tale față de Cinemagia, spațiul ocupat pe gen",
-  "Ți-ar plăcea: recomandări din filmele tale nevăzute, după genurile și notele tale",
-  "Continuă vizionarea: filmele lăsate la jumătate în VLC, cu minutul la care ai rămas (pornesc direct de acolo)",
-  "Mod TV (butonul cu televizor sau tasta T): ecran întreg, totul mai mare, navigare doar din săgeți, Enter și Backspace"
+  "Am scos rândul „Ți-ar plăcea” de pe prima pagină"
  ]
 }

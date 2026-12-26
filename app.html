@@ -426,7 +426,7 @@ input[type=range]{width:100%;accent-color:var(--vi)}
 <header class="top">
   <div class="brand">
     <span class="bico" aria-hidden="true"><svg viewBox="10 10 244 140" aria-hidden="true"><g fill="none" stroke="#F5F1FF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><polyline points="110,20 20,20 20,140 110,140"/><line x1="20" y1="80" x2="72" y2="80"/></g><rect x="88" y="70" width="18" height="20" rx="3" fill="#B57BFF"/><g fill="none" stroke="#B57BFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><line x1="146" y1="140" x2="178" y2="20"/><polyline points="202,40 244,80 202,120"/></g></svg><i>MOVIES</i></span>
-    <div>Movies<b class="mgr">Manager</b><small>by exelis code · v<span id="verL">1.10.0</span></small></div>
+    <div>Movies<b class="mgr">Manager</b><small>by exelis code · v<span id="verL">1.10.1</span></small></div>
   </div>
   <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Caută titlu, actor, regizor, gen…" autocomplete="off" aria-label="Caută filme"><kbd>/</kbd></label>
   <button class="btn upd hide-s" id="bUpd" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg><span>Actualizează</span></button>
@@ -2521,9 +2521,10 @@ function wizard(start = 0) {
 }
 
 /* ================= changelog ================= */
-const VERSION = '1.10.0';
+const VERSION = '1.10.1';
 const CHANGES = [
-  ['1.10.0', '26 decembrie 2026', ['Seriale: episoadele sunt grupate pe seriale și sezoane, cu „Următorul episod” și bifă pe fiecare episod (nu mai încarcă lista Toate)', 'Colecții: seriile de filme (Matrix, Rocky, Harry Potter…) apar singure, în ordine, și vezi ce părți îți lipsesc', 'Statistici: ore văzute pe lună, genurile preferate, notele tale față de Cinemagia, spațiul ocupat pe gen', 'Ți-ar plăcea: recomandări din filmele tale nevăzute, după genurile și notele tale', 'Continuă vizionarea: filmele lăsate la jumătate în VLC, cu minutul la care ai rămas (pornesc direct de acolo)', 'Mod TV (butonul cu televizor sau tasta T): ecran întreg, totul mai mare, navigare doar din săgeți, Enter și Backspace']],
+  ['1.10.1', '26 decembrie 2026', ['Am scos rândul „Ți-ar plăcea” de pe prima pagină']],
+  ['1.10.0', '26 decembrie 2026', ['Seriale: episoadele sunt grupate pe seriale și sezoane, cu „Următorul episod” și bifă pe fiecare episod (nu mai încarcă lista Toate)', 'Colecții: seriile de filme (Matrix, Rocky, Harry Potter…) apar singure, în ordine, și vezi ce părți îți lipsesc', 'Statistici: ore văzute pe lună, genurile preferate, notele tale față de Cinemagia, spațiul ocupat pe gen', 'Continuă vizionarea: filmele lăsate la jumătate în VLC, cu minutul la care ai rămas (pornesc direct de acolo)', 'Mod TV (butonul cu televizor sau tasta T): ecran întreg, totul mai mare, navigare doar din săgeți, Enter și Backspace']],
   ['1.9.3', '23 decembrie 2026', ['Detectorul XXX se uită acum la 16 cadre pe tot filmul și mută filmul la XXX când vede clar scene de sex', 'Fiecare film e analizat singur (după nume și după imagini), fără reguli pe foldere', 'Previzualizarea la hover merge și la filmele încă neanalizate']],
   ['1.9.0', '23 decembrie 2026', ['La XXX coperta e mereu un cadru din film, niciodată o poză de pe internet', 'Posterele descărcate pe jumătate (cu dungi colorate și gri jos) se descarcă din nou, singure']],
   ['1.8.9', '23 decembrie 2026', ['Reparat: filmele normale mutate greșit la XXX din cauza regulii pe foldere s-au întors în bibliotecă', 'Am scos regula „majoritatea din folder e XXX”; la XXX ajung doar filmele recunoscute după nume sau imagini, cele din Folderele XXX alese de tine și cele mutate de tine', 'Folderul principal cu filme sau un disc întreg nu mai pot fi puse ca Folder XXX']],
@@ -2824,7 +2825,7 @@ function rowsHtml() {
   let h = '';
   const rs = (S.resume || []).map(x => ({ ...x, r: S.recs.find(r => r.id === x.id) })).filter(x => x.r);
   if (rs.length) h += `<section class="hrow"><h2 class="rh">Continuă vizionarea</h2><div class="hscroll">${rs.map(x => `<button type="button" class="card rs" data-id="${x.r.id}" data-resume="${x.r.id}" data-ms="${x.ms}"><div class="pw wide"><img src="${S.frames[x.r.id]?.[2] || S.thumbs[x.r.id] || posterSrc(x.r)}" alt="" loading="lazy"><span class="rplay">${ico.play}</span><span class="frb"><i style="width:${Math.round(x.pct * 100)}%"></i></span></div><h3>${esc(x.r.title)}</h3><div class="cs"><span>ai rămas la ${fmtTime(x.ms)}</span></div></button>`).join('')}</div></section>`;
-  const rc = recoList();
+  const rc = [];
   if (rc.length) h += `<section class="hrow"><h2 class="rh">Ți-ar plăcea <span>din filmele tale nevăzute</span></h2><div class="hscroll">${rc.map(x => `<button type="button" class="card" data-id="${x.r.id}"><div class="pw"><img src="${posterSrc(x.r)}" alt="" loading="lazy"><div class="ov">${x.r.meta?.cm?.rating ? `<span class="cm">CM ${(+x.r.meta.cm.rating).toFixed(1)}</span>` : x.r.meta?.rating ? `<span class="im">IMDb ${x.r.meta.rating}</span>` : ''}</div></div><h3>${esc(x.r.title)}</h3><div class="cs"><span class="why">pentru că îți plac ${esc(x.why.join(', ').toLowerCase())}</span></div></button>`).join('')}</div></section>`;
   return h ? `<div class="rows">${h}<h2 class="rh">Toate filmele</h2></div>` : '';
 }
