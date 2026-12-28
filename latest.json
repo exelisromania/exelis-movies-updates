@@ -1,8 +1,8 @@
 {
- "version": "1.10.3",
- "date": "26 decembrie 2026",
+ "version": "1.10.4",
+ "date": "28 decembrie 2026",
  "notes": [
-  "Am ascuns bara de derulare din dreapta ferestrei (derulezi în continuare cu rotița mouse-ului)",
-  "Aplicația pornește mereu normal; modul TV se activează doar când îl pornești tu (butonul cu televizor sau tasta T)"
+  "Reparat: previzualizarea se deschide lângă filmul pe care ții mouse-ul, nu în colțul din stânga sus, și se închide când pleci de pe el",
+  "Reparat: clicul pe film deschide detaliile și în timp ce aplicația citește sau actualizează lista"
  ]
 }
